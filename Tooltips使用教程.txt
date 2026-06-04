@@ -1,0 +1,331 @@
+Tooltips 用于在玩家看向方块、实体或家具时显示自定义悬浮提示。
+
+适用版本：Paper 1.21.8
+Java 版本：Java 21
+插件版本：Tooltips 2.9
+CraftEngine 兼容版本：0.0.67
+
+
+1. 安装
+
+1. 关闭服务器。
+2. 将 tooltips-2.9.jar 放入服务器的 plugins 文件夹。
+3. 如果要识别 CraftEngine 家具，将 CraftEngine 0.0.67 也放入 plugins 文件夹。
+4. 启动服务器一次，让插件生成默认文件。
+5. 生成完成后，主要配置在 plugins/Tooltips/ 目录内。
+
+常用目录：
+
+plugins/Tooltips/config.yml
+全局配置。
+
+plugins/Tooltips/presets/
+悬浮提示预设。平时主要改这个目录。
+
+plugins/Tooltips/themes/
+提示框背景主题。
+
+plugins/Tooltips/icons/
+图标配置。
+
+plugins/Tooltips/pack/assets/
+资源包素材源文件。
+
+plugins/Tooltips/.generated/
+插件生成的资源包内容。
+
+提示框背景和图标依赖资源包。玩家没有加载资源包时，文字可能还能显示，但背景、图标或间距可能不正常。
+
+
+2. 基础配置
+
+打开 plugins/Tooltips/config.yml。
+
+推荐 Paper 1.21.8 使用：
+
+condition-check-frequency: 3
+use-spaces: true
+use-shadows: false
+
+说明：
+
+condition-check-frequency
+条件检查间隔，单位是 tick。20 tick 约等于 1 秒。默认 3 就可以。
+
+use-spaces
+1.19 及以上建议 true。
+
+use-shadows
+1.21.8 及以上建议 false。
+
+furniture-plugin
+这个配置用于多个家具插件同时存在时标记偏好。当前版本会自动注册已安装的家具插件。使用 CraftEngine 时可以保持 automatic。
+
+
+3. 创建一个最简单的提示
+
+在 plugins/Tooltips/presets/ 目录新建文件：
+
+craftengine.yml
+
+写入：
+
+chair:
+   text:
+   - '<gold>家具'
+   - '<gray>ID: $context(furniture.id)'
+   theme: default/two-line
+   display:
+      color: white
+      shadow: false
+   conditions:
+   - lookingatfurniture{distance=5}
+
+保存后执行：
+
+/tt reload
+
+玩家看向任意支持的家具时，会显示两行文字。
+
+这个预设的 ID 是：
+
+craftengine/chair
+
+规则是：
+
+文件名/节点名
+
+例如：
+
+presets/shop/chairs.yml 文件里的 oak_chair 节点，预设 ID 是 shop/chairs/oak_chair。
+
+
+4. 只匹配指定 CraftEngine 家具
+
+CraftEngine 家具使用自己的 id。这个补丁读取的是 CraftEngine 的 furniture.id().asString()。
+
+常见格式类似：
+
+craftengine:oak_chair
+
+实际 id 以你的 CraftEngine 家具配置为准。
+
+指定一个家具：
+
+oak_chair:
+   text:
+   - '<gold>橡木椅'
+   - '<gray>右键坐下'
+   theme: default/two-line
+   display:
+      color: white
+      shadow: false
+   conditions:
+   - lookingatfurniture{id=craftengine:oak_chair; distance=5}
+
+指定多个家具：
+
+chairs:
+   text:
+   - '<gold>椅子'
+   - '<gray>ID: $context(furniture.id)'
+   theme: default/two-line
+   display:
+      color: white
+      shadow: false
+   conditions:
+   - lookingatfurniture{id=craftengine:oak_chair,craftengine:birch_chair; distance=5}
+
+id 多个值用英文逗号分隔。
+
+
+5. distance 参数
+
+lookingatfurniture 默认距离是 3。
+
+看得远一点：
+
+lookingatfurniture{distance=6}
+
+简写：
+
+lookingatfurniture{d=6}
+
+CraftEngine 家具会使用 CraftEngine 自己的 rayTrace，并接收这里写的 distance。
+
+
+6. 可用的家具变量
+
+当 lookingatfurniture 条件命中后，文本里可以使用这些变量：
+
+$context(furniture.id)
+家具 id。
+
+$context(furniture.name)
+家具名称。CraftEngine 兼容里暂时和 id 相同。
+
+$context(furniture.plugin)
+家具来源插件。CraftEngine 家具会返回 CraftEngine。
+
+示例：
+
+info:
+   text:
+   - '<gold>$context(furniture.id)'
+   - '<gray>来源：$context(furniture.plugin)'
+   theme: default/two-line
+   display:
+      color: white
+      shadow: false
+   conditions:
+   - lookingatfurniture{distance=5}
+
+
+7. 常用命令
+
+/tt reload
+重载配置、预设、主题、图标，并重新生成资源包内容。
+
+/tt eval lookingatfurniture{distance=5}
+以当前玩家视角测试条件是否成立。这个命令需要玩家执行。
+
+/tt debug craftengine/chair 玩家名
+检查指定玩家是否满足某个预设的条件。
+
+/tt sendpreset 玩家名 craftengine/chair
+直接给玩家发送某个预设，用于测试显示效果。
+
+/tt sendtheme 玩家名 default/two-line 测试文字
+直接用指定主题发送文字。
+
+权限：
+
+tooltips.command.help
+tooltips.command.reload
+tooltips.command.eval
+tooltips.command.debug
+tooltips.command.sendpreset
+tooltips.command.sendtheme
+tooltips.command.vars
+tooltips.command.listvars
+tooltips.command.stopdialogue
+
+
+8. 资源包复制
+
+插件每次重载会生成资源包内容到：
+
+plugins/Tooltips/.generated/
+
+如果想让插件把生成结果复制到 plugins 下的某个目录，可以改 config.yml：
+
+copy-resource-pack:
+   enabled: true
+   path: resourcepacks/tooltips
+
+这样会复制到：
+
+plugins/resourcepacks/tooltips
+
+服务器仍然需要按你的资源包分发方式，让玩家加载这些资源。
+
+
+9. CraftEngine 家具使用流程
+
+1. 确认服务器是 Paper 1.21.8，并使用 Java 21 启动。
+2. plugins 中安装 Tooltips 2.9 和 CraftEngine 0.0.67。
+3. 启动服务器，确认控制台没有 Tooltips 或 CraftEngine 的启用报错。
+4. 在 presets 目录写一个不带 id 的测试预设：
+
+test_any_furniture:
+   text:
+   - '<gold>$context(furniture.id)'
+   - '<gray>$context(furniture.plugin)'
+   theme: default/two-line
+   display:
+      color: white
+      shadow: false
+   conditions:
+   - lookingatfurniture{distance=6}
+
+5. 执行 /tt reload。
+6. 玩家看向 CraftEngine 家具。
+7. 如果显示了 id，再把 id 写入正式预设的 lookingatfurniture{id=...}。
+
+
+10. 常见问题
+
+看向 CraftEngine 家具没有提示
+
+检查 CraftEngine 是否已经启用。
+检查 Tooltips 是否是 2.9。
+先使用不带 id 的 lookingatfurniture{distance=6} 测试。
+distance 太小会导致射线够不到家具，可以改成 5 或 6。
+安装或移除 CraftEngine 后建议重启服务器，不只执行 /tt reload。
+
+指定 id 后不显示
+
+先用 $context(furniture.id) 显示真实 id。
+把显示出来的 id 原样复制到 lookingatfurniture{id=...}。
+多个 id 用英文逗号分隔，不要使用中文逗号。
+
+提示文字有，但背景或图标不正常
+
+检查玩家是否加载了 Tooltips 生成的资源包。
+检查 plugins/Tooltips/.generated/ 是否已经生成内容。
+修改 themes、icons、pack/assets 后执行 /tt reload。
+
+/tt reload 后还是旧内容
+
+确认改的是 plugins/Tooltips/presets/ 下的文件，不是 jar 内默认文件。
+确认 YAML 缩进使用空格。
+查看控制台是否有 Preset、Theme、Condition 相关警告。
+
+控制台提示 No furniture plugin present
+
+当前没有注册到可用的家具插件。
+确认 CraftEngine 插件名是 CraftEngine，并且已经正常启用。
+只安装 Tooltips 时，lookingatfurniture 不会崩溃，但也不会命中 CraftEngine 家具。
+
+
+11. 推荐的正式示例
+
+把下面内容保存为：
+
+plugins/Tooltips/presets/craftengine.yml
+
+内容：
+
+oak_chair:
+   priority: 10
+   text:
+   - '<gold>橡木椅'
+   - '<gray>右键坐下'
+   theme: default/two-line
+   display:
+      color: white
+      shadow: false
+   show:
+      active: true
+      reshow-on-change: false
+      cooldown: 0
+   conditions:
+   - lookingatfurniture{id=craftengine:oak_chair; distance=5}
+
+any_craftengine_furniture:
+   priority: 1
+   text:
+   - '<gold>$context(furniture.id)'
+   - '<gray>来源：$context(furniture.plugin)'
+   theme: default/two-line
+   display:
+      color: white
+      shadow: false
+   conditions:
+   - lookingatfurniture{distance=5}
+
+说明：
+
+oak_chair 优先级更高，会先匹配指定家具。
+any_craftengine_furniture 优先级较低，作为通用提示。
+如果两个条件都成立，优先级高的预设先显示。
